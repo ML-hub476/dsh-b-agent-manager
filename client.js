@@ -1,0 +1,698 @@
+window.__ModuleLoader__.load({
+  id: '@ml-hub476/b-dsh-agent-manager',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const { useCallback, useEffect, useId, useMemo, useState } = React
+
+    /** The sidebar row id and the matching key of the main panel it opens. */
+    const PANEL_ID = 'agent-manager'
+    /** Locale dictionary namespace owned by this plugin. */
+    const NS = 'agentManager'
+    const REQUEST_HEADERS = { 'x-dsh-agent-manager': '1' }
+    /** Shipped presets publish no name; their copy lives in the dictionaries. */
+    const BUILT_IN_KEYS = {
+      standard: ['presetStandardName', 'presetStandardDescription'],
+      ptc: ['presetPtcName', 'presetPtcDescription'],
+      minimal: ['presetMinimalName', 'presetMinimalDescription'],
+      cordis: ['presetCordisName', 'presetCordisDescription'],
+    }
+
+    /** English copy; also the fallback when a key is missing. */
+    const en = {
+      panel: 'Agents',
+      title: 'Agents',
+      intro: 'Every agent this app can run: what it is for, which one new tasks start with, and what it is made of.',
+      search: 'Filter agents',
+      searchPlaceholder: 'Filter by name, id, or description',
+      refresh: 'Refresh',
+      refreshing: 'Refreshing…',
+      loading: 'Reading your agents…',
+      readError: 'The agent list could not be read.',
+      retry: 'Try again',
+      unavailable: 'The agent preset registry is not running in this app, so the list cannot be shown.',
+      unavailableHint: 'Restart DeepSeek Harness after installing this plugin, or check the active profile.',
+      builtInGroup: 'Built-in',
+      customGroup: 'Custom',
+      oneAgent: '1 agent',
+      agentsCount: '{n} agents',
+      inUse: 'New task default',
+      setDefault: 'Set as new task default',
+      settingDefault: 'Saving…',
+      newTask: 'New task with this agent',
+      brokenBadge: 'Failed to load',
+      noDescription: 'No description.',
+      showConfig: 'View configuration',
+      hideConfig: 'Hide configuration',
+      configLoading: 'Reading the configuration…',
+      configFailed: 'The configuration could not be read.',
+      showPlugins: 'Plugins ({n})',
+      hidePlugins: 'Hide plugins',
+      pluginOff: 'off',
+      pluginConditional: 'conditional',
+      pluginConditionHint: 'Turned on or off by a rule: {rule}',
+      copyId: 'Copy id',
+      copied: 'Copied',
+      copyFailed: 'Could not copy to the clipboard.',
+      noMatch: 'No agent matches this filter.',
+      clearFilter: 'Clear filter',
+      empty: 'No agents are declared in this profile.',
+      dismiss: 'Dismiss',
+      tip: 'To create or change an agent, start a task in Creator mode and describe what you want. Custom agents are installed as plugins.',
+      presetStandardName: 'Standard mode',
+      presetStandardDescription:
+        'Work with code, files, and information. Suitable for most tasks, with search, editing, terminal commands, and other tools available as needed.',
+      presetPtcName: 'PTC mode',
+      presetPtcDescription:
+        'Includes all Standard mode capabilities. Better suited to tasks that call tools in batches and then filter, organize, deduplicate, count, or summarize the results.',
+      presetMinimalName: 'Minimal mode',
+      presetMinimalDescription:
+        'The agent uses a terminal and image reading, with context compaction. Useful for testing and comparing its basic performance.',
+      presetCordisName: 'Creator mode',
+      presetCordisDescription:
+        'Customize DSH through conversation. Let the agent write plugins that add features or UI, or combine tools and prompts to create your own mode.',
+    }
+
+    /** Simplified Chinese copy, with the same keys as the English dictionary. */
+    const zh = {
+      panel: '智能体',
+      title: '智能体',
+      intro: '这个应用可以运行的所有智能体：各自用来做什么、新任务默认用哪一个、由哪些插件组成。',
+      search: '筛选智能体',
+      searchPlaceholder: '按名称、ID 或描述筛选',
+      refresh: '刷新',
+      refreshing: '正在刷新…',
+      loading: '正在读取智能体…',
+      readError: '无法读取智能体列表。',
+      retry: '重试',
+      unavailable: '此应用中没有运行 Agent 预设注册表，所以无法显示列表。',
+      unavailableHint: '安装这个插件后请重启 DeepSeek Harness，或检查当前 profile。',
+      builtInGroup: '内置',
+      customGroup: '自定义',
+      oneAgent: '1 个智能体',
+      agentsCount: '{n} 个智能体',
+      inUse: '新任务默认',
+      setDefault: '设为新任务默认',
+      settingDefault: '正在保存…',
+      newTask: '用这个智能体开始新任务',
+      brokenBadge: '加载失败',
+      noDescription: '暂无描述。',
+      showConfig: '查看配置',
+      hideConfig: '隐藏配置',
+      configLoading: '正在读取配置…',
+      configFailed: '无法读取该配置。',
+      showPlugins: '插件（{n}）',
+      hidePlugins: '隐藏插件',
+      pluginOff: '关闭',
+      pluginConditional: '按条件',
+      pluginConditionHint: '由规则决定是否开启：{rule}',
+      copyId: '复制 ID',
+      copied: '已复制',
+      copyFailed: '无法复制到剪贴板。',
+      noMatch: '没有匹配这个筛选的智能体。',
+      clearFilter: '清除筛选',
+      empty: '当前 profile 中没有声明任何智能体。',
+      dismiss: '关闭',
+      tip: '要创建或修改智能体，请用创造模式开始一个任务并描述你的需求。自定义智能体以插件形式安装。',
+      presetStandardName: '标准模式',
+      presetStandardDescription: '处理代码、文件和资料，适合大多数任务。Agent 会按需使用检索、编辑和终端等工具。',
+      presetPtcName: 'PTC 模式',
+      presetPtcDescription: '包含标准模式的所有能力，更适合批量调用工具，并对结果进行筛选、整理、去重、统计或汇总的任务。',
+      presetMinimalName: '极简模式',
+      presetMinimalDescription: 'Agent 使用终端和图片读取工具，并支持上下文压缩，适合测试和对比其基础表现。',
+      presetCordisName: '创造模式',
+      presetCordisDescription: '用对话定制 DSH：让 Agent 编写插件，添加新功能或界面；也能组合工具和提示词，创建自己的模式。',
+    }
+
+    /** All styling lives here; class names are prefixed to stay out of the app's way. */
+    const STYLES = `
+      .dsam-page { box-sizing: border-box; height: 100%; overflow: auto; padding: 28px clamp(20px, 4vw, 48px) 48px; color: var(--dsw-alias-label-primary); }
+      .dsam-inner { display: flex; flex-direction: column; gap: 20px; max-width: 960px; margin: 0 auto; }
+      .dsam-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+      .dsam-heading { min-width: 0; }
+      .dsam-title { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
+      .dsam-intro { margin: 6px 0 0; max-width: 580px; font-size: 13.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
+      .dsam-tools { display: flex; align-items: center; gap: 8px; }
+      .dsam-search { display: flex; align-items: center; gap: 8px; min-width: 250px; height: 34px; padding: 0 11px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); }
+      .dsam-search:focus-within { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .dsam-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13.5px; }
+      .dsam-search input::placeholder { color: var(--dsw-alias-label-secondary); opacity: .8; }
+      .dsam-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+      .dsam-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+      .dsam-btn:disabled { opacity: .5; cursor: default; }
+      .dsam-btn-small { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+      .dsam-btn-primary { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary-inverted, #fff); }
+      .dsam-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-brand-primary); opacity: .9; }
+      .dsam-btn:focus-visible, .dsam-link:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+      .dsam-group { display: flex; flex-direction: column; gap: 10px; }
+      .dsam-group-head { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+      .dsam-group-title { margin: 0; font-size: 12px; line-height: 18px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--dsw-alias-label-secondary); }
+      .dsam-group-count { font-size: 12px; color: var(--dsw-alias-label-secondary); opacity: .8; }
+      .dsam-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .dsam-card { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); min-width: 0; }
+      .dsam-card-active { border-color: var(--dsw-alias-brand-primary); box-shadow: 0 0 0 1px var(--dsw-alias-brand-primary) inset; }
+      .dsam-card-broken { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, var(--dsw-alias-border-l1)); }
+      .dsam-card-wide { grid-column: 1 / -1; }
+      .dsam-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .dsam-name { font-size: 14.5px; font-weight: 600; line-height: 22px; }
+      .dsam-id { padding: 0 6px; border-radius: 5px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-family: var(--ds-font-family-code); font-size: 11.5px; line-height: 18px; }
+      .dsam-tag { padding: 0 8px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 18px; white-space: nowrap; }
+      .dsam-tag-default { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary-inverted, #fff); }
+      .dsam-tag-broken { border-color: transparent; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
+      .dsam-desc { margin: 0; font-size: 13px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
+      .dsam-broken-reason { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
+      .dsam-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 2px; }
+      .dsam-link { display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px; border: none; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+      .dsam-link:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+      .dsam-link.copied { color: var(--dsw-alias-brand-primary); }
+      .dsam-code { margin: 0; max-height: 420px; overflow: auto; padding: 12px 14px; border-radius: 9px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-family: var(--ds-font-family-code); font-size: 12px; line-height: 1.6; white-space: pre; }
+      .dsam-plugins { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 8px 10px; border-radius: 9px; background: var(--dsw-alias-bg-layer-2); list-style: none; max-height: 320px; overflow: auto; }
+      .dsam-plugin { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 20px; }
+      .dsam-plugin-module { font-family: var(--ds-font-family-code); overflow-wrap: anywhere; }
+      .dsam-plugin-off .dsam-plugin-module { color: var(--dsw-alias-label-secondary); text-decoration: line-through; }
+      .dsam-plugin-state { margin-left: auto; font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+      .dsam-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--dsw-alias-brand-primary); }
+      .dsam-plugin-off .dsam-dot { background: var(--dsw-alias-border-l2, var(--dsw-alias-border-l1)); }
+      .dsam-plugin-cond .dsam-dot { background: transparent; border: 1px solid var(--dsw-alias-brand-primary); }
+      .dsam-hint { margin: 0; font-size: 12.5px; color: var(--dsw-alias-label-secondary); }
+      .dsam-error-line { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--dsw-alias-state-error-primary); }
+      .dsam-note { padding: 11px 14px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); font-size: 13px; line-height: 1.55; }
+      .dsam-note-bad { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, var(--dsw-alias-border-l1)); }
+      .dsam-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .dsam-tip { margin: 2px 0 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
+      .dsam-skeleton { display: flex; flex-direction: column; gap: 10px; }
+      .dsam-skel { height: 110px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); animation: dsam-pulse 1.4s ease-in-out infinite; }
+      @keyframes dsam-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+      @media (prefers-reduced-motion: reduce) { .dsam-skel { animation: none; } }
+      @media (max-width: 680px) {
+        .dsam-page { padding: 20px 16px 40px; }
+        .dsam-head { flex-direction: column; align-items: stretch; }
+        .dsam-tools { width: 100%; }
+        .dsam-search { flex: 1; min-width: 0; }
+      }
+    `
+
+    /** @returns one inline SVG icon at the requested size. */
+    function icon(size, children) {
+      return h(
+        'svg',
+        {
+          width: size,
+          height: size,
+          viewBox: '0 0 24 24',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 1.7,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          'aria-hidden': 'true',
+          focusable: 'false',
+        },
+        children,
+      )
+    }
+    function IconAgent({ size = 18 }) {
+      return icon(size, [
+        h('rect', { key: 'a', x: 4.5, y: 7.5, width: 15, height: 11, rx: 3.5 }),
+        h('path', { key: 'b', d: 'M12 7.5V4.5' }),
+        h('circle', { key: 'c', cx: 12, cy: 3.8, r: 0.9 }),
+        h('path', { key: 'd', d: 'M9.3 12.2v1.2M14.7 12.2v1.2' }),
+        h('path', { key: 'e', d: 'M2.5 12v2.5M21.5 12v2.5' }),
+      ])
+    }
+    function IconSearch({ size = 15 }) {
+      return icon(size, [h('circle', { key: 'a', cx: 11, cy: 11, r: 6.5 }), h('path', { key: 'b', d: 'M16 16l4 4' })])
+    }
+    function IconRefresh({ size = 15 }) {
+      return icon(size, [h('path', { key: 'a', d: 'M20 12a8 8 0 1 1-2.3-5.6' }), h('path', { key: 'b', d: 'M20 4v4h-4' })])
+    }
+    function IconChevron({ size = 13, open = false }) {
+      return icon(size, [h('path', { key: 'a', d: open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6' })])
+    }
+
+    /** @returns a plain message for any thrown value. */
+    function messageOf(error) {
+      if (error instanceof Error && error.message.length > 0) return error.message
+      return String(error)
+    }
+
+    /** GET or POST one JSON route of the host half. */
+    async function call(path, body) {
+      const response = await fetch(`/agent-manager${path}`, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: body === undefined ? REQUEST_HEADERS : { ...REQUEST_HEADERS, 'content-type': 'application/json' },
+        cache: 'no-store',
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      })
+      const value = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(value?.error || `HTTP ${response.status}`)
+      return value
+    }
+
+    /** Copy through the clipboard API, with a selection fallback. */
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard !== undefined && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(text)
+          return true
+        }
+      } catch {
+        /* fall back to the selection route */
+      }
+      try {
+        const area = document.createElement('textarea')
+        area.value = text
+        area.setAttribute('readonly', '')
+        area.style.position = 'fixed'
+        area.style.top = '-1000px'
+        area.style.opacity = '0'
+        document.body.appendChild(area)
+        area.select()
+        const ok = typeof document.execCommand === 'function' && document.execCommand('copy')
+        area.remove()
+        return ok === true
+      } catch {
+        return false
+      }
+    }
+
+    /** Whether a roster row is a shipped preset (shipped presets publish no name). */
+    function isBuiltIn(preset) {
+      return preset.name === undefined && BUILT_IN_KEYS[preset.id] !== undefined
+    }
+
+    /** @returns the display name and description for the active locale. */
+    function displayOf(preset, t) {
+      const keys = isBuiltIn(preset) ? BUILT_IN_KEYS[preset.id] : undefined
+      if (keys !== undefined) return { name: t(keys[0]), description: t(keys[1]) }
+      return { name: preset.name ?? preset.id, description: preset.description }
+    }
+
+    /** Read the roster; returns the panel state plus a reload action. */
+    function useRoster() {
+      const [nonce, setNonce] = useState(0)
+      const [state, setState] = useState({ phase: 'loading', presets: [], error: '' })
+      const reload = useCallback(() => setNonce((value) => value + 1), [])
+      useEffect(() => {
+        let live = true
+        setState((previous) => ({ ...previous, phase: previous.presets.length > 0 ? 'refreshing' : 'loading', error: '' }))
+        call('/list')
+          .then((body) => {
+            if (!live) return
+            setState({
+              phase: body.available === false ? 'unavailable' : 'ready',
+              presets: Array.isArray(body.presets) ? body.presets : [],
+              error: '',
+            })
+          })
+          .catch((error) => {
+            if (live) setState((previous) => ({ ...previous, phase: 'error', error: messageOf(error) }))
+          })
+        return () => {
+          live = false
+        }
+      }, [nonce])
+      return { ...state, reload }
+    }
+
+    /** The plugin rows one agent is composed of. */
+    function PluginList({ plugins, t }) {
+      return h(
+        'ul',
+        { className: 'dsam-plugins' },
+        ...plugins.map((plugin, index) => {
+          const off = plugin.enabled === false
+          const conditional = plugin.enabled === 'conditional'
+          return h(
+            'li',
+            {
+              key: `${plugin.id ?? 'row'}-${index}`,
+              className: `dsam-plugin${off ? ' dsam-plugin-off' : ''}${conditional ? ' dsam-plugin-cond' : ''}`,
+              title: plugin.condition ? t('pluginConditionHint', { rule: plugin.condition }) : plugin.id ?? undefined,
+            },
+            h('span', { className: 'dsam-dot', 'aria-hidden': 'true' }),
+            h('span', { className: 'dsam-plugin-module' }, plugin.module),
+            off || conditional
+              ? h('span', { className: 'dsam-plugin-state' }, off ? t('pluginOff') : t('pluginConditional'))
+              : null,
+          )
+        }),
+      )
+    }
+
+    /** One agent card. */
+    function AgentCard({ preset, builtIn, t, saving, onMakeDefault, onNewTask, copied, onCopy }) {
+      const [panel, setPanel] = useState(null)
+      const [config, setConfig] = useState(null)
+      const [configError, setConfigError] = useState('')
+      const configId = useId()
+      const display = displayOf(preset, t)
+      const broken = typeof preset.broken === 'string'
+      const plugins = Array.isArray(preset.plugins) ? preset.plugins : null
+
+      useEffect(() => {
+        if (panel !== 'config' || config !== null || configError.length > 0) return
+        let live = true
+        call(`/read?id=${encodeURIComponent(preset.id)}`)
+          .then((body) => {
+            if (live) setConfig(String(body.content ?? ''))
+          })
+          .catch((error) => {
+            if (live) setConfigError(messageOf(error))
+          })
+        return () => {
+          live = false
+        }
+      }, [panel, config, configError, preset.id])
+
+      const toggle = (name) => setPanel((current) => (current === name ? null : name))
+      const copyKey = `id:${preset.id}`
+      return h(
+        'li',
+        {
+          'data-agent-preset-id': preset.id,
+          className: [
+            'dsam-card',
+            preset.isDefault ? 'dsam-card-active' : '',
+            broken ? 'dsam-card-broken' : '',
+            panel !== null ? 'dsam-card-wide' : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
+        },
+        h(
+          'div',
+          { className: 'dsam-card-head' },
+          h('span', { className: 'dsam-name' }, display.name),
+          preset.isDefault
+            ? h('span', { className: 'dsam-tag dsam-tag-default' }, t('inUse'))
+            : h('span', { className: 'dsam-tag' }, t(builtIn ? 'builtInGroup' : 'customGroup')),
+          broken ? h('span', { className: 'dsam-tag dsam-tag-broken' }, t('brokenBadge')) : null,
+          h('code', { className: 'dsam-id', title: preset.id }, preset.id),
+        ),
+        h('p', { className: 'dsam-desc' }, display.description ?? t('noDescription')),
+        broken ? h('p', { className: 'dsam-broken-reason', role: 'alert' }, preset.broken) : null,
+        h(
+          'div',
+          { className: 'dsam-actions' },
+          preset.isDefault || broken
+            ? null
+            : h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dsam-btn dsam-btn-small dsam-btn-primary',
+                  disabled: saving !== null,
+                  onClick: () => onMakeDefault(preset.id),
+                },
+                saving === preset.id ? t('settingDefault') : t('setDefault'),
+              ),
+          !broken && typeof onNewTask === 'function'
+            ? h('button', { type: 'button', className: 'dsam-btn dsam-btn-small', onClick: () => onNewTask(preset.id) }, t('newTask'))
+            : null,
+          plugins !== null && plugins.length > 0
+            ? h(
+                'button',
+                { type: 'button', className: 'dsam-link', 'aria-expanded': panel === 'plugins', onClick: () => toggle('plugins') },
+                h(IconChevron, { size: 13, open: panel === 'plugins' }),
+                panel === 'plugins' ? t('hidePlugins') : t('showPlugins', { n: plugins.length }),
+              )
+            : null,
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'dsam-link',
+              'aria-expanded': panel === 'config',
+              'aria-controls': configId,
+              onClick: () => toggle('config'),
+            },
+            h(IconChevron, { size: 13, open: panel === 'config' }),
+            panel === 'config' ? t('hideConfig') : t('showConfig'),
+          ),
+          h(
+            'button',
+            { type: 'button', className: `dsam-link${copied === copyKey ? ' copied' : ''}`, onClick: () => onCopy(copyKey, preset.id) },
+            copied === copyKey ? t('copied') : t('copyId'),
+          ),
+        ),
+        panel === 'plugins' && plugins !== null ? h(PluginList, { plugins, t }) : null,
+        panel === 'config'
+          ? h(
+              'div',
+              { id: configId },
+              configError.length > 0
+                ? h(
+                    'p',
+                    { className: 'dsam-error-line', role: 'alert' },
+                    `${t('configFailed')} ${configError}`,
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'dsam-link',
+                        onClick: () => {
+                          setConfigError('')
+                          setConfig(null)
+                        },
+                      },
+                      t('retry'),
+                    ),
+                  )
+                : config === null
+                  ? h('p', { className: 'dsam-hint' }, t('configLoading'))
+                  : h('pre', { className: 'dsam-code' }, config),
+            )
+          : null,
+      )
+    }
+
+    /** The full Agents page. */
+    function makeAgentsPanel(getWorkspace) {
+      return function AgentsPanel(props) {
+        const t = props.t
+        const titleId = useId()
+        const { phase, presets, error, reload } = useRoster()
+        const [query, setQuery] = useState('')
+        const [notice, setNotice] = useState('')
+        const [saving, setSaving] = useState(null)
+        const [copied, setCopied] = useState('')
+        const workspace = getWorkspace()
+
+        const makeDefault = useCallback(
+          async (id) => {
+            setSaving(id)
+            setNotice('')
+            try {
+              await call('/default', { id })
+              reload()
+            } catch (failure) {
+              setNotice(messageOf(failure))
+            } finally {
+              setSaving(null)
+            }
+          },
+          [reload],
+        )
+
+        const newTask =
+          workspace !== undefined && typeof workspace.startSession === 'function'
+            ? (id) => {
+                try {
+                  workspace.startSession(undefined, { agentPreset: id })
+                } catch (failure) {
+                  setNotice(messageOf(failure))
+                }
+              }
+            : undefined
+
+        const copy = useCallback(
+          async (key, text) => {
+            if (!(await copyText(text))) {
+              setNotice(t('copyFailed'))
+              return
+            }
+            setCopied(key)
+            window.setTimeout(() => setCopied((value) => (value === key ? '' : value)), 1600)
+          },
+          [t],
+        )
+
+        const filtered = useMemo(() => {
+          const needle = query.trim().toLowerCase()
+          if (needle.length === 0) return presets
+          return presets.filter((preset) => {
+            const display = displayOf(preset, t)
+            return [preset.id, display.name, display.description].some(
+              (value) => typeof value === 'string' && value.toLowerCase().includes(needle),
+            )
+          })
+        }, [presets, query, t])
+
+        const body = []
+        if (notice.length > 0) {
+          body.push(
+            h(
+              'div',
+              { className: 'dsam-note dsam-note-bad dsam-alert', role: 'alert', key: 'notice' },
+              h('span', null, notice),
+              h('button', { type: 'button', className: 'dsam-link', onClick: () => setNotice('') }, t('dismiss')),
+            ),
+          )
+        }
+        if (phase === 'loading') {
+          body.push(
+            h(
+              'div',
+              { className: 'dsam-skeleton', key: 'skeleton', 'aria-busy': 'true' },
+              h('span', { className: 'dsam-hint' }, t('loading')),
+              h('div', { className: 'dsam-skel' }),
+              h('div', { className: 'dsam-skel' }),
+            ),
+          )
+        } else if (phase === 'error') {
+          body.push(
+            h(
+              'div',
+              { className: 'dsam-note dsam-note-bad dsam-alert', role: 'alert', key: 'error' },
+              h('span', null, `${t('readError')} ${error}`),
+              h('button', { type: 'button', className: 'dsam-link', onClick: reload }, t('retry')),
+            ),
+          )
+        } else if (phase === 'unavailable') {
+          body.push(
+            h(
+              'div',
+              { className: 'dsam-note', key: 'unavailable' },
+              h('div', null, t('unavailable')),
+              h('p', { className: 'dsam-hint', style: { marginTop: '4px' } }, t('unavailableHint')),
+            ),
+          )
+        } else if (presets.length === 0) {
+          body.push(h('p', { className: 'dsam-hint', key: 'empty' }, t('empty')))
+        } else if (filtered.length === 0) {
+          body.push(
+            h(
+              'p',
+              { className: 'dsam-hint', key: 'nomatch' },
+              t('noMatch'),
+              ' ',
+              h('button', { type: 'button', className: 'dsam-link', onClick: () => setQuery('') }, t('clearFilter')),
+            ),
+          )
+        } else {
+          for (const builtIn of [false, true]) {
+            const rows = filtered.filter((preset) => isBuiltIn(preset) === builtIn)
+            if (rows.length === 0) continue
+            const label = t(builtIn ? 'builtInGroup' : 'customGroup')
+            body.push(
+              h(
+                'section',
+                { className: 'dsam-group', key: String(builtIn), 'aria-label': label },
+                h(
+                  'div',
+                  { className: 'dsam-group-head' },
+                  h('h2', { className: 'dsam-group-title' }, label),
+                  h('span', { className: 'dsam-group-count' }, rows.length === 1 ? t('oneAgent') : t('agentsCount', { n: rows.length })),
+                ),
+                h(
+                  'ul',
+                  { className: 'dsam-cards' },
+                  ...rows.map((preset) =>
+                    h(AgentCard, {
+                      key: preset.id,
+                      preset,
+                      builtIn,
+                      t,
+                      saving,
+                      onMakeDefault: makeDefault,
+                      onNewTask: newTask,
+                      copied,
+                      onCopy: copy,
+                    }),
+                  ),
+                ),
+              ),
+            )
+          }
+        }
+
+        return h(
+          'section',
+          { className: 'dsam-page', 'data-agent-manager-panel': true, 'aria-labelledby': titleId },
+          h('style', null, STYLES),
+          h(
+            'div',
+            { className: 'dsam-inner' },
+            h(
+              'header',
+              { className: 'dsam-head' },
+              h(
+                'div',
+                { className: 'dsam-heading' },
+                h('h1', { className: 'dsam-title', id: titleId }, t('title')),
+                h('p', { className: 'dsam-intro' }, t('intro')),
+              ),
+              h(
+                'div',
+                { className: 'dsam-tools' },
+                h(
+                  'label',
+                  { className: 'dsam-search' },
+                  h(IconSearch, { size: 15 }),
+                  h('input', {
+                    type: 'search',
+                    value: query,
+                    placeholder: t('searchPlaceholder'),
+                    'aria-label': t('search'),
+                    onChange: (event) => setQuery(event.target.value),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Escape') setQuery('')
+                    },
+                  }),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dsam-btn',
+                    onClick: reload,
+                    disabled: phase === 'loading' || phase === 'refreshing',
+                    title: t('refresh'),
+                  },
+                  h(IconRefresh, { size: 15 }),
+                  h('span', null, phase === 'refreshing' ? t('refreshing') : t('refresh')),
+                ),
+              ),
+            ),
+            ...body,
+            h('p', { className: 'dsam-tip' }, t('tip')),
+          ),
+        )
+      }
+    }
+
+    /** The sidebar glyph; the row supplies the size and inherits the active color. */
+    function AgentsIcon({ size }) {
+      return h(IconAgent, { size: size ?? 18 })
+    }
+
+    return {
+      inject: ['slots', 'locale'],
+      apply(ctx) {
+        ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'b-dsh-agent-manager: dictionaries')
+        const t = ctx.locale.bind(NS)
+        // Optional: opens a new task with a chosen agent when the workspace UI is present.
+        const getWorkspace = () => ctx.get('uiWorkspace')
+        const AgentsPanel = makeAgentsPanel(getWorkspace)
+        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS }, AgentsPanel))
+        ctx.slots.inject('sidebar.panellist', () =>
+          ctx.slots.register(
+            { name: 'sidebar.panellist', id: PANEL_ID, order: 11, label: () => t('panel'), locale: NS },
+            AgentsIcon,
+          ),
+        )
+      },
+    }
+  },
+})

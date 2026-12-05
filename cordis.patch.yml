@@ -1,0 +1,8 @@
+# B-dsh Agent Manager — one row, two halves.
+#
+# The host half serves /agent-manager/* from the Web server that already runs
+# the GUI; the browser half adds the Agents entry to the sidebar and the page
+# it opens. Nothing else needs configuring.
+- insert:
+    - id: b-dsh-agent-manager
+      name: '@ml-hub476/b-dsh-agent-manager'

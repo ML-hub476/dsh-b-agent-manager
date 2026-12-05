@@ -1,0 +1,51 @@
+{
+  "name": "@ml-hub476/b-dsh-agent-manager",
+  "version": "0.1.0",
+  "private": false,
+  "description": "B-dsh Agent Manager — an Agents entry in the DeepSeek Harness sidebar: every agent preset, the new-task default, each agent's plugins and configuration.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "agents",
+    "agent-preset",
+    "manager"
+  ],
+  "license": "MIT",
+  "author": "Bing Dai",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ML-hub476/dsh-b-agent-manager.git"
+  },
+  "homepage": "https://github.com/ML-hub476/dsh-b-agent-manager",
+  "bugs": {
+    "url": "https://github.com/ML-hub476/dsh-b-agent-manager/issues"
+  }
+}
