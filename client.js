@@ -59,6 +59,28 @@ window.__ModuleLoader__.load({
       empty: 'No agents are declared in this profile.',
       dismiss: 'Dismiss',
       tip: 'To create or change an agent, start a task in Creator mode and describe what you want. Custom agents are installed as plugins.',
+      mcpTitle: 'MCP servers',
+      mcpIntro: 'Connections to outside tools and data through the Model Context Protocol. App-wide servers are added in Settings or by plugins; an agent can also bring its own, shown on its card.',
+      mcpUnavailable: 'The MCP manager is not running in this app, so app-wide servers cannot be listed.',
+      mcpEmpty: 'No app-wide MCP server is connected yet. Add one in Settings, or install a plugin that brings one.',
+      mcpReadError: 'The MCP server list could not be read.',
+      mcpTools: '{n} tools',
+      mcpOneTool: '1 tool',
+      mcpStateConnected: 'Connected',
+      mcpStateConnecting: 'Connecting…',
+      mcpStateReconnecting: 'Reconnecting (attempt {n} of {max})',
+      mcpStateWaiting: 'Waiting for a credential',
+      mcpStateFailed: 'Stopped',
+      mcpStateDisabled: 'Turned off',
+      mcpStateClosed: 'Closed',
+      mcpStateUnknown: 'Unknown state',
+      mcpRemoved: 'removed',
+      mcpRestart: 'Restart',
+      mcpRestarting: 'Restarting…',
+      agentMcp: 'MCP ({n})',
+      agentMcpTitle: 'This agent’s own MCP servers',
+      agentMcpUnnamed: 'unnamed server',
+      pluginMcp: 'MCP',
       presetStandardName: 'Standard mode',
       presetStandardDescription:
         'Work with code, files, and information. Suitable for most tasks, with search, editing, terminal commands, and other tools available as needed.',
@@ -114,6 +136,28 @@ window.__ModuleLoader__.load({
       empty: '当前 profile 中没有声明任何智能体。',
       dismiss: '关闭',
       tip: '要创建或修改智能体，请用创造模式开始一个任务并描述你的需求。自定义智能体以插件形式安装。',
+      mcpTitle: 'MCP 服务器',
+      mcpIntro: '通过模型上下文协议（MCP）连接外部工具和数据。全局服务器在设置里添加，或由插件带来；智能体也可以自带服务器，显示在它的卡片上。',
+      mcpUnavailable: '此应用中没有运行 MCP 管理器，所以无法列出全局服务器。',
+      mcpEmpty: '还没有连接任何全局 MCP 服务器。可以在设置里添加，或安装自带服务器的插件。',
+      mcpReadError: '无法读取 MCP 服务器列表。',
+      mcpTools: '{n} 个工具',
+      mcpOneTool: '1 个工具',
+      mcpStateConnected: '已连接',
+      mcpStateConnecting: '正在连接…',
+      mcpStateReconnecting: '正在重连（第 {n} 次，共 {max} 次）',
+      mcpStateWaiting: '等待凭据',
+      mcpStateFailed: '已停止',
+      mcpStateDisabled: '已关闭',
+      mcpStateClosed: '已断开',
+      mcpStateUnknown: '状态未知',
+      mcpRemoved: '已移除',
+      mcpRestart: '重启',
+      mcpRestarting: '正在重启…',
+      agentMcp: 'MCP（{n}）',
+      agentMcpTitle: '这个智能体自带的 MCP 服务器',
+      agentMcpUnnamed: '未命名服务器',
+      pluginMcp: 'MCP',
       presetStandardName: '标准模式',
       presetStandardDescription: '处理代码、文件和资料，适合大多数任务。Agent 会按需使用检索、编辑和终端等工具。',
       presetPtcName: 'PTC 模式',
@@ -180,6 +224,21 @@ window.__ModuleLoader__.load({
       .dsam-note-bad { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, var(--dsw-alias-border-l1)); }
       .dsam-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
       .dsam-tip { margin: 2px 0 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
+      .dsam-mcp-intro { margin: -4px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary); max-width: 720px; }
+      .dsam-servers { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); }
+      .dsam-server { display: flex; align-items: center; gap: 10px; padding: 10px 14px; flex-wrap: wrap; min-width: 0; }
+      .dsam-server + .dsam-server { border-top: 1px solid var(--dsw-alias-border-l1); }
+      .dsam-server-name { font-family: var(--ds-font-family-code); font-size: 12.5px; font-weight: 600; }
+      .dsam-server-state { font-size: 12.5px; color: var(--dsw-alias-label-secondary); }
+      .dsam-server-error { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
+      .dsam-server .dsam-btn { margin-left: auto; }
+      .dsam-state { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--dsw-alias-border-l2, var(--dsw-alias-border-l1)); }
+      .dsam-state-ok { background: var(--dsw-alias-state-success-primary, var(--dsw-alias-brand-primary)); }
+      .dsam-state-busy { background: transparent; border: 1.5px solid var(--dsw-alias-brand-primary); }
+      .dsam-state-bad { background: var(--dsw-alias-state-error-primary); }
+      .dsam-own-mcp { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 8px 10px; border-radius: 9px; background: var(--dsw-alias-bg-layer-2); list-style: none; font-size: 12px; }
+      .dsam-own-mcp-title { font-size: 11.5px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+      .dsam-tag-mcp { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }
       .dsam-skeleton { display: flex; flex-direction: column; gap: 10px; }
       .dsam-skel { height: 110px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); animation: dsam-pulse 1.4s ease-in-out infinite; }
       @keyframes dsam-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
@@ -315,6 +374,125 @@ window.__ModuleLoader__.load({
       return { ...state, reload }
     }
 
+    /** Read the app-wide MCP servers; reloads whenever `nonce` changes. */
+    function useMcp(nonce) {
+      const [state, setState] = useState({ phase: 'loading', servers: [], error: '' })
+      const [own, setOwn] = useState(0)
+      const reload = useCallback(() => setOwn((value) => value + 1), [])
+      useEffect(() => {
+        let live = true
+        call('/mcp')
+          .then((body) => {
+            if (!live) return
+            setState({
+              phase: body.available === false ? 'unavailable' : 'ready',
+              servers: Array.isArray(body.servers) ? body.servers : [],
+              error: '',
+            })
+          })
+          .catch((error) => {
+            if (live) setState((previous) => ({ ...previous, phase: 'error', error: messageOf(error) }))
+          })
+        return () => {
+          live = false
+        }
+      }, [nonce, own])
+      return { ...state, reload }
+    }
+
+    /** @returns the dot class and the localized label for one server status. */
+    function describeState(server, t) {
+      switch (server.state) {
+        case 'connected':
+          return ['dsam-state-ok', t('mcpStateConnected')]
+        case 'connecting':
+          return ['dsam-state-busy', t('mcpStateConnecting')]
+        case 'reconnecting':
+          return ['dsam-state-busy', t('mcpStateReconnecting', { n: server.attempt ?? '?', max: server.maxAttempts ?? '?' })]
+        case 'waiting-credentials':
+          return ['dsam-state-bad', t('mcpStateWaiting')]
+        case 'failed':
+          return ['dsam-state-bad', server.reason ? `${t('mcpStateFailed')} (${server.reason})` : t('mcpStateFailed')]
+        case 'disabled':
+          return ['', t('mcpStateDisabled')]
+        case 'closed':
+          return ['', t('mcpStateClosed')]
+        default:
+          return ['', t('mcpStateUnknown')]
+      }
+    }
+
+    /** The app-wide MCP servers, with live status and a restart for stopped ones. */
+    function McpSection({ mcp, t, onNotice }) {
+      const [restarting, setRestarting] = useState('')
+      const restart = useCallback(
+        async (name) => {
+          setRestarting(name)
+          try {
+            await call('/mcp/restart', { name })
+            mcp.reload()
+          } catch (failure) {
+            onNotice(messageOf(failure))
+          } finally {
+            setRestarting('')
+          }
+        },
+        [mcp, onNotice],
+      )
+      let content
+      if (mcp.phase === 'loading') content = h('p', { className: 'dsam-hint' }, t('loading'))
+      else if (mcp.phase === 'error') {
+        content = h(
+          'p',
+          { className: 'dsam-error-line', role: 'alert' },
+          `${t('mcpReadError')} ${mcp.error}`,
+          h('button', { type: 'button', className: 'dsam-link', onClick: mcp.reload }, t('retry')),
+        )
+      } else if (mcp.phase === 'unavailable') content = h('p', { className: 'dsam-hint' }, t('mcpUnavailable'))
+      else if (mcp.servers.length === 0) content = h('p', { className: 'dsam-hint' }, t('mcpEmpty'))
+      else {
+        content = h(
+          'ul',
+          { className: 'dsam-servers' },
+          ...mcp.servers.map((server) => {
+            const [dot, label] = describeState(server, t)
+            const canRestart = ['failed', 'reconnecting', 'waiting-credentials', 'closed'].includes(server.state) && server.configured
+            return h(
+              'li',
+              { key: server.name, className: 'dsam-server', 'data-mcp-server': server.name },
+              h('span', { className: `dsam-state ${dot}`, 'aria-hidden': 'true' }),
+              h('span', { className: 'dsam-server-name' }, server.name),
+              h('span', { className: 'dsam-server-state' }, label),
+              typeof server.toolCount === 'number'
+                ? h('span', { className: 'dsam-tag' }, server.toolCount === 1 ? t('mcpOneTool') : t('mcpTools', { n: server.toolCount }))
+                : null,
+              server.configured ? null : h('span', { className: 'dsam-tag dsam-tag-broken' }, t('mcpRemoved')),
+              canRestart
+                ? h(
+                    'button',
+                    { type: 'button', className: 'dsam-btn dsam-btn-small', disabled: restarting !== '', onClick: () => restart(server.name) },
+                    restarting === server.name ? t('mcpRestarting') : t('mcpRestart'),
+                  )
+                : null,
+              server.lastError ? h('p', { className: 'dsam-server-error' }, server.lastError) : null,
+            )
+          }),
+        )
+      }
+      return h(
+        'section',
+        { className: 'dsam-group', 'aria-label': t('mcpTitle'), 'data-agent-manager-mcp': true },
+        h(
+          'div',
+          { className: 'dsam-group-head' },
+          h('h2', { className: 'dsam-group-title' }, t('mcpTitle')),
+          mcp.phase === 'ready' ? h('span', { className: 'dsam-group-count' }, String(mcp.servers.length)) : null,
+        ),
+        h('p', { className: 'dsam-mcp-intro' }, t('mcpIntro')),
+        content,
+      )
+    }
+
     /** The plugin rows one agent is composed of. */
     function PluginList({ plugins, t }) {
       return h(
@@ -332,6 +510,7 @@ window.__ModuleLoader__.load({
             },
             h('span', { className: 'dsam-dot', 'aria-hidden': 'true' }),
             h('span', { className: 'dsam-plugin-module' }, plugin.module),
+            plugin.module === '@deepseek-ai/dsh-mcp-client' ? h('span', { className: 'dsam-tag dsam-tag-mcp' }, t('pluginMcp')) : null,
             off || conditional
               ? h('span', { className: 'dsam-plugin-state' }, off ? t('pluginOff') : t('pluginConditional'))
               : null,
@@ -349,6 +528,7 @@ window.__ModuleLoader__.load({
       const display = displayOf(preset, t)
       const broken = typeof preset.broken === 'string'
       const plugins = Array.isArray(preset.plugins) ? preset.plugins : null
+      const ownMcp = Array.isArray(preset.mcp) ? preset.mcp : []
 
       useEffect(() => {
         if (panel !== 'config' || config !== null || configError.length > 0) return
@@ -388,9 +568,26 @@ window.__ModuleLoader__.load({
             ? h('span', { className: 'dsam-tag dsam-tag-default' }, t('inUse'))
             : h('span', { className: 'dsam-tag' }, t(builtIn ? 'builtInGroup' : 'customGroup')),
           broken ? h('span', { className: 'dsam-tag dsam-tag-broken' }, t('brokenBadge')) : null,
+          ownMcp.length > 0 ? h('span', { className: 'dsam-tag dsam-tag-mcp' }, t('agentMcp', { n: ownMcp.length })) : null,
           h('code', { className: 'dsam-id', title: preset.id }, preset.id),
         ),
         h('p', { className: 'dsam-desc' }, display.description ?? t('noDescription')),
+        ownMcp.length > 0
+          ? h(
+              'ul',
+              { className: 'dsam-own-mcp', 'aria-label': t('agentMcpTitle') },
+              h('li', { className: 'dsam-own-mcp-title', key: 'title' }, t('agentMcpTitle')),
+              ...ownMcp.map((server, index) =>
+                h(
+                  'li',
+                  { key: `${server.id ?? 'mcp'}-${index}`, className: server.enabled === false ? 'dsam-plugin-off' : '' },
+                  h('span', { className: 'dsam-server-name' }, server.serverName ?? server.id ?? t('agentMcpUnnamed')),
+                  server.transport ? h('span', { className: 'dsam-server-state' }, ` · ${server.transport}`) : null,
+                  server.enabled === false ? h('span', { className: 'dsam-server-state' }, ` · ${t('pluginOff')}`) : null,
+                ),
+              ),
+            )
+          : null,
         broken ? h('p', { className: 'dsam-broken-reason', role: 'alert' }, preset.broken) : null,
         h(
           'div',
@@ -472,7 +669,13 @@ window.__ModuleLoader__.load({
       return function AgentsPanel(props) {
         const t = props.t
         const titleId = useId()
-        const { phase, presets, error, reload } = useRoster()
+        const { phase, presets, error, reload: reloadRoster } = useRoster()
+        const [refreshNonce, setRefreshNonce] = useState(0)
+        const mcp = useMcp(refreshNonce)
+        const reload = useCallback(() => {
+          reloadRoster()
+          setRefreshNonce((value) => value + 1)
+        }, [reloadRoster])
         const [query, setQuery] = useState('')
         const [notice, setNotice] = useState('')
         const [saving, setSaving] = useState(null)
@@ -666,6 +869,7 @@ window.__ModuleLoader__.load({
               ),
             ),
             ...body,
+            h(McpSection, { mcp, t, onNotice: setNotice }),
             h('p', { className: 'dsam-tip' }, t('tip')),
           ),
         )

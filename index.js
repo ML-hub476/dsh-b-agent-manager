@@ -7,9 +7,12 @@
  * settings field the built-in Settings → Agent presets page writes.
  *
  * Routes:
- *   GET  /agent-manager/list            roster + default + plugin rows per preset
+ *   GET  /agent-manager/list            roster + default + plugin rows per preset,
+ *                                       and each preset's own MCP servers
  *   GET  /agent-manager/read?id=…       one preset's declared YAML
  *   POST /agent-manager/default {id}    make one preset the new-task default
+ *   GET  /agent-manager/mcp             app-wide MCP servers and their live status
+ *   POST /agent-manager/mcp/restart {name}  restart one app-wide MCP server
  *
  * Every response is JSON. The custom request header keeps ordinary web pages
  * (which cannot set one without a CORS preflight) from reading this data.
@@ -23,6 +26,11 @@ const SETTINGS_NS = 'agent-preset-registry'
 const DEFAULT_FIELD = 'selectedDefault'
 const MAX_REQUEST_BYTES = 64 * 1024
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
+/** MCP server names are the manager's `serverName` keys. */
+const SERVER_PATTERN = /^[A-Za-z0-9_-]{1,32}$/
+/** The plugin a preset composes to bring its own MCP server. */
+const MCP_CLIENT_MODULE = '@deepseek-ai/dsh-mcp-client'
+const MAX_ERROR_CHARS = 400
 
 /** A failure with an HTTP status the browser can act on. */
 class RouteError extends Error {
@@ -80,6 +88,11 @@ async function handle(ctx, request, response) {
       const body = await readJsonBody(request)
       return sendJson(response, 200, await makeDefault(ctx, readId(body?.id)))
     }
+    if (method === 'GET' && route === '/mcp') return sendJson(response, 200, mcpServers(ctx))
+    if (method === 'POST' && route === '/mcp/restart') {
+      const body = await readJsonBody(request)
+      return sendJson(response, 200, await restartServer(ctx, readServerName(body?.name)))
+    }
     return sendJson(response, 404, { error: `Unknown path ${method} ${route}` })
   } catch (error) {
     const status = error instanceof RouteError ? error.status : 400
@@ -125,11 +138,40 @@ async function roster(ctx) {
       /* the roster still renders without plugin rows */
     }
   }
+  // A preset that composes its own MCP client rows: read their server names
+  // from its declared YAML. Only those presets pay for the extra read.
+  const ownMcp = new Map()
+  for (const row of rows) {
+    const composition = compositions.get(row.id)
+    const mcpRows = Array.isArray(composition?.rows) ? composition.rows.filter((p) => p.moduleName === MCP_CLIENT_MODULE) : []
+    if (mcpRows.length === 0) continue
+    let declared = []
+    if (typeof presets.readDocument === 'function') {
+      try {
+        declared = mcpRowsInYaml(String((await presets.readDocument(row.id))?.content ?? ''))
+      } catch {
+        /* names stay unknown; the rows still show */
+      }
+    }
+    ownMcp.set(
+      row.id,
+      mcpRows.map((plugin) => {
+        const match = declared.find((d) => d.id === plugin.entryId) ?? {}
+        return {
+          id: plugin.entryId ?? null,
+          enabled: plugin.enabled,
+          ...(match.serverName ? { serverName: match.serverName } : {}),
+          ...(match.transport ? { transport: match.transport } : {}),
+        }
+      }),
+    )
+  }
   return {
     available: true,
     presets: rows.map((row) => {
       const composition = compositions.get(row.id)
       return {
+        mcp: ownMcp.get(row.id) ?? [],
         id: row.id,
         isDefault: row.isDefault === true,
         ...(typeof row.name === 'string' ? { name: row.name } : {}),
@@ -182,6 +224,87 @@ async function makeDefault(ctx, id) {
   }
   await settings.update(SETTINGS_NS, { [DEFAULT_FIELD]: id })
   return { ok: true, id }
+}
+
+/**
+ * Find the MCP client rows in a preset's YAML: each `- id:` block that names
+ * the MCP client module, with its `serverName` and `transport`. A light line
+ * scan, enough for the declared shape; anything unusual just stays unnamed.
+ * @param text - the preset's declared YAML.
+ * @returns one record per MCP client row.
+ */
+function mcpRowsInYaml(text) {
+  const lines = text.split(/\r?\n/)
+  const starts = []
+  lines.forEach((line, index) => {
+    const m = /^(\s*)-\s+id:\s*['"]?([^'"\s#]+)/.exec(line)
+    if (m) starts.push({ index, id: m[2] })
+  })
+  const found = []
+  starts.forEach((start, i) => {
+    const block = lines.slice(start.index, i + 1 < starts.length ? starts[i + 1].index : lines.length).join('\n')
+    if (!block.includes(MCP_CLIENT_MODULE)) return
+    const serverName = (/serverName:\s*['"]?([A-Za-z0-9_-]+)/.exec(block) || [])[1]
+    const transport = (/transport:\s*['"]?([a-z-]+)/.exec(block) || [])[1]
+    found.push({ id: start.id, ...(serverName ? { serverName } : {}), ...(transport ? { transport } : {}) })
+  })
+  return found
+}
+
+/**
+ * The app-wide MCP servers the MCP manager runs (configured in Settings or
+ * registered by plugins), each with its live connection status.
+ * @param ctx - host context.
+ * @returns the wire payload.
+ */
+function mcpServers(ctx) {
+  const manager = ctx.get('mcpManager')
+  if (manager === undefined || typeof manager.list !== 'function') return { available: false, servers: [] }
+  return {
+    available: true,
+    servers: manager.list().map((server) => ({
+      name: server.name,
+      configured: server.configured === true,
+      ...statusOf(server.status),
+    })),
+  }
+}
+
+/** Flatten one manager status into the few fields the page shows. */
+function statusOf(status) {
+  const state = typeof status?.state === 'string' ? status.state : 'unknown'
+  const clip = (value) => (typeof value === 'string' ? value.slice(0, MAX_ERROR_CHARS) : undefined)
+  const out = { state }
+  if (typeof status?.toolCount === 'number') out.toolCount = status.toolCount
+  if (typeof status?.attempt === 'number') out.attempt = status.attempt
+  if (typeof status?.maxAttempts === 'number') out.maxAttempts = status.maxAttempts
+  if (typeof status?.reason === 'string') out.reason = status.reason
+  const error = clip(status?.lastError) ?? clip(status?.result?.cleanupError)
+  if (error) out.lastError = error
+  return out
+}
+
+/**
+ * Restart one app-wide server: replaces its instance and resets the reconnect
+ * budget, the same operation the manager offers every Remote client.
+ * @param ctx - host context.
+ * @param name - the server name.
+ * @returns ok once the restart was accepted.
+ */
+async function restartServer(ctx, name) {
+  const manager = ctx.get('mcpManager')
+  if (manager === undefined || typeof manager.restart !== 'function') {
+    throw new RouteError(503, 'The MCP manager is not running in this app.')
+  }
+  if (!manager.list().some((server) => server.name === name)) throw new RouteError(404, `No MCP server is called "${name}".`)
+  await manager.restart(name)
+  return { ok: true, name }
+}
+
+/** @returns an MCP server name that is safe to pass on, or throws a 400. */
+function readServerName(value) {
+  if (typeof value !== 'string' || !SERVER_PATTERN.test(value)) throw new RouteError(400, 'invalid MCP server name')
+  return value
 }
 
 /** @returns a preset id that is safe to pass on, or throws a 400. */

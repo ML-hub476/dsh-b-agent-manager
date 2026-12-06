@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Agent manager",
-    "description": "An Agents entry in the sidebar: every agent preset, which one new tasks use, and what each agent is made of."
+    "description": "An Agents entry in the sidebar: every agent preset, which one new tasks use, what each agent is made of, and the MCP servers they can reach."
   }
 }
