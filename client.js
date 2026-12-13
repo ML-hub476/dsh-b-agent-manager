@@ -13,6 +13,7 @@ window.__ModuleLoader__.load({
     /** Shipped presets publish no name; their copy lives in the dictionaries. */
     const BUILT_IN_KEYS = {
       standard: ['presetStandardName', 'presetStandardDescription'],
+      chat: ['presetChatName', 'presetChatDescription'],
       ptc: ['presetPtcName', 'presetPtcDescription'],
       minimal: ['presetMinimalName', 'presetMinimalDescription'],
       cordis: ['presetCordisName', 'presetCordisDescription'],
@@ -84,6 +85,9 @@ window.__ModuleLoader__.load({
       presetStandardName: 'Standard mode',
       presetStandardDescription:
         'Work with code, files, and information. Suitable for most tasks, with search, editing, terminal commands, and other tools available as needed.',
+      presetChatName: 'Chat mode',
+      presetChatDescription:
+        'A plain conversation with web search and automatic context compaction. No code, file, or terminal tools.',
       presetPtcName: 'PTC mode',
       presetPtcDescription:
         'Includes all Standard mode capabilities. Better suited to tasks that call tools in batches and then filter, organize, deduplicate, count, or summarize the results.',
@@ -160,6 +164,8 @@ window.__ModuleLoader__.load({
       pluginMcp: 'MCP',
       presetStandardName: '标准模式',
       presetStandardDescription: '处理代码、文件和资料，适合大多数任务。Agent 会按需使用检索、编辑和终端等工具。',
+      presetChatName: '聊天模式',
+      presetChatDescription: '纯对话模式：聊天和网页搜索，支持自动压缩上下文，不带代码、文件或终端工具。',
       presetPtcName: 'PTC 模式',
       presetPtcDescription: '包含标准模式的所有能力，更适合批量调用工具，并对结果进行筛选、整理、去重、统计或汇总的任务。',
       presetMinimalName: '极简模式',

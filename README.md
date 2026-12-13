@@ -2,7 +2,7 @@
 
 An **Agents** entry in the DeepSeek Harness sidebar — next to Plugins, Skills, and Automations — that opens one page for every agent (agent preset) the app can run.
 
-> **Status: draft, v0.2.1.** Shows the same facts as *Settings → Agent presets*, moved to the sidebar, plus each agent's plugin list and the **MCP servers** — the app-wide ones with live status, and the ones an agent brings itself. More management features come next.
+> **Status: draft, v0.2.2.** Shows the same facts as *Settings → Agent presets*, moved to the sidebar, plus each agent's plugin list and the **MCP servers** — the app-wide ones with live status, and the ones an agent brings itself. More management features come next.
 
 ## Why
 
@@ -10,7 +10,7 @@ The built-in agent preset page sits inside Settings, as a small dialog section. 
 
 ## What the page shows
 
-- **Every declared agent**, in two groups: *Custom* (your own, such as Denobee) first, then *Built-in* (Standard, PTC, Minimal, Creator).
+- **Every declared agent**, in two groups: *Custom* (your own, such as Denobee) first, then *Built-in* (Standard, Chat, PTC, Minimal, Creator).
 - **Name, id, and description** of each agent. Shipped modes use the same wording as the Settings page, in English or Chinese.
 - **Which agent new tasks start with** — the *New task default* badge — and a **Set as new task default** button on the others. It writes the same setting the Settings page writes.
 - **New task with this agent** — opens a new task that uses that agent, without changing the default.
