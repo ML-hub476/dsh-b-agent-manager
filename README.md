@@ -1,12 +1,22 @@
 # B-dsh Agent Manager
 
-An **Agents** entry in the DeepSeek Harness sidebar — next to Plugins, Skills, and Automations — that opens one page for every agent (agent preset) the app can run.
+An **Agents** entry in the DeepSeek Harness sidebar — next to Plugins, Skills, and Automations — that opens one page for every agent (agent preset) the app can run. The same list also opens as an **Agents** tab in the conversation's top View bar and as an **Agents** page in the right sidebar, so you can choose where to look at it.
 
-> **Status: draft, v0.2.2.** Shows the same facts as *Settings → Agent presets*, moved to the sidebar, plus each agent's plugin list and the **MCP servers** — the app-wide ones with live status, and the ones an agent brings itself. More management features come next.
+> **Status: draft, v0.3.0.** Shows the same facts as *Settings → Agent presets*, moved to the sidebar, plus each agent's plugin list and the **MCP servers** — the app-wide ones with live status, and the ones an agent brings itself. More management features come next.
 
 ## Why
 
 The built-in agent preset page sits inside Settings, as a small dialog section. Custom agents such as Denobee sit beside the shipped modes with no room for detail. This plugin gives agents their own full page, the same way the Skills Browser does for skills.
+
+## Where the list opens
+
+| Where | How to get there |
+| --- | --- |
+| Left sidebar | **Agents** opens the full page in the main column. |
+| Top View bar | Inside a conversation, pick the **Agents** tab in the View bar (beside Chat, Trajectory, Context, and Fleet). On a narrow window it may sit in the **More conversation views** menu. |
+| Right sidebar | Open the right sidebar and pick **Agents** on its guide page. |
+
+The same list appears in all three places. The conversation tab has a **Show in right sidebar** button, and the right-sidebar page has an **Open full page** button. Search text and expanded cards are separate in each open copy. A brand-new blank conversation hides the View tabs until its first message, and the main Agents page cannot open the right sidebar because that column needs an open conversation.
 
 ## What the page shows
 
@@ -54,6 +64,7 @@ dsh plugin --profile desktop add link:$HOME/dsh-b-agent-manager
 | --- | --- |
 | `index.js` | Host half: the five `/agent-manager/*` routes |
 | `client.js` | Browser half: the sidebar entry, the page, and its copy |
+| `smoke-client.mjs` | Smoke test for the browser half's registrations (not shipped) |
 | `cordis.patch.yml` | Bundle patch inserting the row |
 | `locale/*.json` | Display metadata for the Plugins page |
 | `icon.svg` | Bundle artwork |

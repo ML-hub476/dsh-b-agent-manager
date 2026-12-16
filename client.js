@@ -3,10 +3,14 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useCallback, useEffect, useId, useMemo, useState } = React
+    const { useCallback, useEffect, useId, useMemo, useRef, useState } = React
 
     /** The sidebar row id and the matching key of the main panel it opens. */
     const PANEL_ID = 'agent-manager'
+    /** The right-sidebar page kind, named when that page is opened. */
+    const RIGHT_KIND = 'agent-manager'
+    /** The right-sidebar page implementation id; also the key its body registers under. */
+    const RIGHT_TAB_ID = '@ml-hub476/b-dsh-agent-manager/agents'
     /** Locale dictionary namespace owned by this plugin. */
     const NS = 'agentManager'
     const REQUEST_HEADERS = { 'x-dsh-agent-manager': '1' }
@@ -22,6 +26,15 @@ window.__ModuleLoader__.load({
     /** English copy; also the fallback when a key is missing. */
     const en = {
       panel: 'Agents',
+      openRightSidebar: 'Show in right sidebar',
+      openRightSidebarTitle: 'Show the Agents list in this conversation’s right sidebar',
+      openFullPage: 'Open full page',
+      openFullPageTitle: 'Open the Agents list as a full page',
+      sidebarNotReady: 'The right sidebar is not ready yet — click again.',
+      sidebarUnavailable: 'The right sidebar is not available in this app.',
+      sidebarOpeningFailed: 'The right sidebar could not be opened.',
+      openPageFailed: 'The Agents page could not be opened.',
+      rightSidebarGuide: 'Every agent preset and its plugins.',
       title: 'Agents',
       intro: 'Every agent this app can run: what it is for, which one new tasks start with, and what it is made of.',
       search: 'Filter agents',
@@ -102,6 +115,15 @@ window.__ModuleLoader__.load({
     /** Simplified Chinese copy, with the same keys as the English dictionary. */
     const zh = {
       panel: '智能体',
+      openRightSidebar: '在右侧栏显示',
+      openRightSidebarTitle: '在本次对话的右侧栏中显示智能体列表',
+      openFullPage: '打开完整页面',
+      openFullPageTitle: '以完整页面的形式打开智能体列表',
+      sidebarNotReady: '右侧栏还没准备好——请再点一次。',
+      sidebarUnavailable: '此应用中没有可用的右侧栏。',
+      sidebarOpeningFailed: '无法打开右侧栏。',
+      openPageFailed: '无法打开智能体的完整页面。',
+      rightSidebarGuide: '每个 Agent 预设及其插件。',
       title: '智能体',
       intro: '这个应用可以运行的所有智能体：各自用来做什么、新任务默认用哪一个、由哪些插件组成。',
       search: '筛选智能体',
@@ -177,13 +199,24 @@ window.__ModuleLoader__.load({
     /** All styling lives here; class names are prefixed to stay out of the app's way. */
     const STYLES = `
       .dsam-page { box-sizing: border-box; height: 100%; overflow: auto; padding: 28px clamp(20px, 4vw, 48px) 48px; color: var(--dsw-alias-label-primary); }
+      .dsam-page-view { padding-bottom: calc(var(--dsh-composer-height, 0px) + 48px); }
+      .dsam-page-compact { padding: 16px 12px 28px; }
+      .dsam-page-compact .dsam-inner { gap: 14px; }
+      .dsam-page-compact .dsam-head { flex-direction: column; align-items: stretch; gap: 10px; }
+      .dsam-page-compact .dsam-title { font-size: 19px; }
+      .dsam-page-compact .dsam-intro { display: none; }
+      .dsam-page-compact .dsam-tools { width: 100%; flex-wrap: wrap; }
+      .dsam-page-compact .dsam-search { flex: 1 1 100%; min-width: 0; }
+      .dsam-page-compact .dsam-cards { grid-template-columns: minmax(0, 1fr); }
+      .dsam-page-compact .dsam-card { padding: 12px 12px 10px; }
+      .dsam-page-compact .dsam-mcp-intro { max-width: none; }
       .dsam-inner { display: flex; flex-direction: column; gap: 20px; max-width: 960px; margin: 0 auto; }
       .dsam-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
       .dsam-heading { min-width: 0; }
       .dsam-title { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
       .dsam-intro { margin: 6px 0 0; max-width: 580px; font-size: 13.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
-      .dsam-tools { display: flex; align-items: center; gap: 8px; }
-      .dsam-search { display: flex; align-items: center; gap: 8px; min-width: 250px; height: 34px; padding: 0 11px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); }
+      .dsam-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .dsam-search { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; min-width: 0; height: 34px; padding: 0 11px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); }
       .dsam-search:focus-within { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
       .dsam-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13.5px; }
       .dsam-search input::placeholder { color: var(--dsw-alias-label-secondary); opacity: .8; }
@@ -204,8 +237,8 @@ window.__ModuleLoader__.load({
       .dsam-card-broken { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, var(--dsw-alias-border-l1)); }
       .dsam-card-wide { grid-column: 1 / -1; }
       .dsam-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .dsam-name { font-size: 14.5px; font-weight: 600; line-height: 22px; }
-      .dsam-id { padding: 0 6px; border-radius: 5px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-family: var(--ds-font-family-code); font-size: 11.5px; line-height: 18px; }
+      .dsam-name { font-size: 14.5px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
+      .dsam-id { padding: 0 6px; border-radius: 5px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-family: var(--ds-font-family-code); font-size: 11.5px; line-height: 18px; max-width: 100%; overflow-wrap: anywhere; }
       .dsam-tag { padding: 0 8px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 18px; white-space: nowrap; }
       .dsam-tag-default { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary-inverted, #fff); }
       .dsam-tag-broken { border-color: transparent; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
@@ -670,10 +703,11 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** The full Agents page. */
+    /** The Agents list, shown as the full page, a conversation View, or a right-sidebar page. */
     function makeAgentsPanel(getWorkspace) {
       return function AgentsPanel(props) {
         const t = props.t
+        const mode = props.mode ?? 'page'
         const titleId = useId()
         const { phase, presets, error, reload: reloadRoster } = useRoster()
         const [refreshNonce, setRefreshNonce] = useState(0)
@@ -682,6 +716,20 @@ window.__ModuleLoader__.load({
           reloadRoster()
           setRefreshNonce((value) => value + 1)
         }, [reloadRoster])
+        // A right-sidebar page stays mounted while its column is hidden; reread
+        // the roster and MCP servers when it becomes visible again.
+        const visible = props.visible !== false
+        const wasHidden = useRef(false)
+        useEffect(() => {
+          if (!visible) {
+            wasHidden.current = true
+            return
+          }
+          if (wasHidden.current) {
+            wasHidden.current = false
+            reload()
+          }
+        }, [visible, reload])
         const [query, setQuery] = useState('')
         const [notice, setNotice] = useState('')
         const [saving, setSaving] = useState(null)
@@ -828,7 +876,13 @@ window.__ModuleLoader__.load({
 
         return h(
           'section',
-          { className: 'dsam-page', 'data-agent-manager-panel': true, 'aria-labelledby': titleId },
+          {
+            className: `dsam-page${mode === 'sidebar' ? ' dsam-page-compact' : ''}${mode === 'view' ? ' dsam-page-view' : ''}`,
+            'data-agent-manager-panel': true,
+            'data-agent-manager-mode': mode,
+            'aria-labelledby': titleId,
+            ...(mode === 'view' ? { 'data-conversation-composer-overlay': '' } : {}),
+          },
           h('style', null, STYLES),
           h(
             'div',
@@ -872,6 +926,36 @@ window.__ModuleLoader__.load({
                   h(IconRefresh, { size: 15 }),
                   h('span', null, phase === 'refreshing' ? t('refreshing') : t('refresh')),
                 ),
+                mode === 'sidebar' && typeof props.onOpenPage === 'function'
+                  ? h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'dsam-btn',
+                        title: t('openFullPageTitle'),
+                        onClick: () => {
+                          const failure = props.onOpenPage()
+                          if (typeof failure === 'string' && failure.length > 0) setNotice(failure)
+                        },
+                      },
+                      h('span', null, t('openFullPage')),
+                    )
+                  : null,
+                mode !== 'sidebar' && typeof props.onOpenRightSidebar === 'function'
+                  ? h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'dsam-btn',
+                        title: t('openRightSidebarTitle'),
+                        onClick: () => {
+                          const failure = props.onOpenRightSidebar()
+                          if (typeof failure === 'string' && failure.length > 0) setNotice(failure)
+                        },
+                      },
+                      h('span', null, t('openRightSidebar')),
+                    )
+                  : null,
               ),
             ),
             ...body,
@@ -894,7 +978,55 @@ window.__ModuleLoader__.load({
         const t = ctx.locale.bind(NS)
         // Optional: opens a new task with a chosen agent when the workspace UI is present.
         const getWorkspace = () => ctx.get('uiWorkspace')
+        const serviceOf = (name) => {
+          try {
+            const service = ctx.get(name)
+            if (service !== undefined) return service
+          } catch {
+            /* optional service access */
+          }
+          try {
+            return ctx[name]
+          } catch {
+            return undefined
+          }
+        }
+        /** Open the Agents page in the right sidebar of the conversation on screen. */
+        const openRightSidebar = () => {
+          const sidebar = serviceOf('sidebarRight')
+          if (sidebar === undefined || typeof sidebar.openTab !== 'function') return t('sidebarUnavailable')
+          try {
+            sidebar.openTab(RIGHT_KIND)
+            return ''
+          } catch (failure) {
+            if (/no session surface/i.test(messageOf(failure))) return t('sidebarNotReady')
+            console.warn('[b-dsh-agent-manager] could not open the Agents page in the right sidebar', failure)
+            return t('sidebarOpeningFailed')
+          }
+        }
+        /** Leave the right sidebar page for the full Agents page in the main column. */
+        const openAgentsPage = () => {
+          const layout = serviceOf('layout')
+          if (layout === undefined || typeof layout.selectPanel !== 'function') return t('openPageFailed')
+          try {
+            layout.selectPanel(PANEL_ID)
+            return ''
+          } catch (failure) {
+            console.warn('[b-dsh-agent-manager] could not open the full Agents page', failure)
+            return t('openPageFailed')
+          }
+        }
         const AgentsPanel = makeAgentsPanel(getWorkspace)
+        const AgentsView = (props) => h(AgentsPanel, { ...props, mode: 'view', onOpenRightSidebar: openRightSidebar })
+        const AgentsSidebar = (props) => {
+          const info = typeof props.useTabInfo === 'function' ? props.useTabInfo() : undefined
+          return h(AgentsPanel, {
+            ...props,
+            mode: 'sidebar',
+            visible: info?.tab?.visible !== false,
+            onOpenPage: openAgentsPage,
+          })
+        }
         ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS }, AgentsPanel))
         ctx.slots.inject('sidebar.panellist', () =>
           ctx.slots.register(
@@ -902,6 +1034,51 @@ window.__ModuleLoader__.load({
             AgentsIcon,
           ),
         )
+        // The Agents list as a tab in the conversation's View bar at the top of the session area.
+        ctx.slots.inject('conversation.view', () =>
+          ctx.slots.register(
+            { name: 'conversation.view', id: PANEL_ID, order: 40, locale: NS, label: () => t('panel') },
+            AgentsView,
+          ),
+        )
+        // The Agents list as a page in the right sidebar.
+        try {
+          ctx.inject(['sidebarRightTabs'], (scope) => {
+            try {
+              const tabs = scope.sidebarRightTabs
+              if (tabs === undefined || typeof tabs.register !== 'function') return
+              scope.effect(
+                () =>
+                  tabs.register({
+                    id: RIGHT_TAB_ID,
+                    kind: RIGHT_KIND,
+                    priority: 'extension',
+                    title: () => t('panel'),
+                    guide: [
+                      {
+                        id: 'agents',
+                        order: 36,
+                        title: () => t('panel'),
+                        description: () => t('rightSidebarGuide'),
+                        icon: AgentsIcon,
+                      },
+                    ],
+                  }),
+                'b-dsh-agent-manager: right sidebar page',
+              )
+              scope.slots.inject('sidebar.right.pane.tab', () =>
+                scope.slots.register(
+                  { name: 'sidebar.right.pane.tab', key: RIGHT_TAB_ID, locale: NS },
+                  AgentsSidebar,
+                ),
+              )
+            } catch (failure) {
+              console.warn('[b-dsh-agent-manager] the right sidebar page could not be registered', failure)
+            }
+          })
+        } catch (failure) {
+          console.warn('[b-dsh-agent-manager] the right sidebar seat is unavailable', failure)
+        }
       },
     }
   },

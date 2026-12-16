@@ -1,8 +1,8 @@
 {
   "name": "@ml-hub476/b-dsh-agent-manager",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": false,
-  "description": "B-dsh Agent Manager — an Agents entry in the DeepSeek Harness sidebar: every agent preset, the new-task default, each agent's plugins and configuration, and its MCP servers.",
+  "description": "B-dsh Agent Manager — the Agents list in the DeepSeek Harness sidebar, the conversation's top View bar, and the right sidebar: every agent preset, the new-task default, each agent's plugins and configuration, and its MCP servers.",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -31,6 +31,9 @@
   ],
   "license": "MIT",
   "author": "Bing Dai",
+  "scripts": {
+    "test": "node smoke-client.mjs"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
